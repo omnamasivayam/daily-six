@@ -20,13 +20,22 @@ Keeping five or six of them makes a **win day**. The one rule on top: never miss
 
 ## What the page shows
 
-- The current streak, and win days this week and this month
-- Weight lost so far against the plan, with a weigh-in every Sunday
-- A six-week calendar; tap a day to see which habits were kept
+- Where things stand today, in one line, and the habit most worth working on
+- The win streak, which follows the rule: one short day is forgiven, two in a row end it
+- A week in review, every Sunday
+- How often each habit is kept, and milestones for weight, win days, cycling and steps
+- Weight lost against the plan, with the trend and an estimated finish date after
+  four weekly weigh-ins
+- A five-week calendar; tap a day to see which habits were kept
 - Steps, bike rides and sleep for the last seven days, from a Garmin watch, and
   whether the movement target was met by walking 5,000 steps or by a ride
 - Two-week patterns: average steps and sleep, distance cycled, how steady bedtime is, and a chart
   of when each night's sleep started and ended
+
+- Messages from visitors, once they are switched on
+- A notice when the numbers have stopped updating
+
+On a computer everything sits side by side. On a phone it is split into tabs.
 
 ## How it works
 
@@ -65,6 +74,12 @@ listed below and drops everything else.
 
 For example, `"2027-01-05": "111011"` under `days` means every habit except
 number 4 was kept.
+
+## Messages
+
+GitHub Pages can't store anything, so messages live in a Google Sheet behind a
+small Google Apps Script. Its web address goes in `NOTES_URL` near the end of
+`index.html`. While that is empty, the messages section stays hidden.
 
 ## Run it locally
 
