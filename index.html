@@ -95,7 +95,7 @@ main section:first-child{border-top:0}
 .wk7 .late{color:var(--hot);font-weight:700}
 .wk7 .none{color:var(--mute)}
 @media(max-width:420px){.wk7 .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wk7 .r b{grid-column:1/-1}}
-.avg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.avg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .avg>div{background:var(--card);border-radius:16px;padding:12px}
 .avg svg{width:26px;height:26px;display:block;margin-bottom:6px;color:var(--sky)}
 .avg .num{font-size:26px;line-height:1.1}
@@ -104,7 +104,7 @@ main section:first-child{border-top:0}
 #schart g[data-i]{cursor:pointer}
 #schart g[data-i].on rect.b{stroke:var(--ink);stroke-width:2}
 .read{font-size:14px;font-weight:700;min-height:1.6em;margin-top:6px}
-@media(max-width:520px){.avg{grid-template-columns:1fr}}
+@media(max-width:600px){.avg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .wh{font:600 18px Fredoka,sans-serif;margin:26px 0 8px}
 #wchart{width:100%;height:240px;display:block}
 .wl{list-style:none;margin:12px 0 0;padding:0}
@@ -152,7 +152,7 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px}
 
  <section>
   <h2>Recent days</h2>
-  <p class="lede">A win day is 5 or 6 of the six. Each dot is one habit kept. Tap a day to see which, and its Garmin steps and sleep.</p>
+  <p class="lede">A win day is 5 or 6 of the six. Each dot is one habit kept. Tap a day to see which, and its Garmin steps, cycling and sleep.</p>
   <div class="cal" id="cal"></div>
   <div class="key"><span><i style="background:var(--hot)"></i>Win day (5–6)</span><span><i style="background:var(--mid)"></i>3–4</span><span><i style="background:var(--low)"></i>1–2</span><span><i style="background:var(--card);box-shadow:inset 0 0 0 1px var(--line)"></i>Not logged</span><span><i style="background:var(--sky);height:4px;vertical-align:2px"></i>Garmin data</span></div>
   <div class="day" id="day" hidden></div>
@@ -160,7 +160,7 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px}
 
  <section>
   <h2>Last 7 days from Garmin</h2>
-  <p class="lede">Straight from his Garmin watch: steps that day, and sleep that night. The step bar fills at 5,000.</p>
+  <p class="lede">Straight from his Garmin watch: steps and cycling that day, and sleep that night. Some days he walks, some days he rides: 5,000 steps or a bike ride meets the movement target.</p>
   <div class="wk7" id="wk7"></div>
  </section>
 
@@ -208,6 +208,11 @@ const clock=t=>/^\d{2}:\d{2}$/.test(t||'')?t:null;
 const lateBed=t=>{const c=clock(t);if(!c)return null;const h=+c.slice(0,2);return h<12};
 const lateUp=t=>{const c=clock(t);if(!c)return null;return c>'07:30'};
 const steps=g=>typeof g?.steps==='number'?g.steps:null;
+const R=D.rides&&typeof D.rides==='object'?D.rides:{};
+const ride=k=>{const r=R[k];return r&&typeof r.min==='number'&&r.min>0?r:null};
+const rideTxt=r=>(typeof r.km==='number'?r.km.toFixed(1)+' km in ':'')+(r.min<60?r.min+' min':hm(r.min));
+const moved=k=>steps(gx(k))>=5000||!!ride(k);
+const any=k=>gx(k)||ride(k);
 let sel=null;
 
 // streak, week, month
@@ -276,7 +281,7 @@ const last=today<start?add(start,6-dow(start)+35):add(today,6-dow(today));
 const first=add(last,-41);
 let h=['M','T','W','T','F','S','S'].map(x=>`<div class="wd">${x}</div>`).join('');
 for(let i=0;i<42;i++){
- const d=add(first,i),t=ticks(d),s=score(d),fut=d>today,pre=d<start,g=gx(d);
+ const d=add(first,i),t=ticks(d),s=score(d),fut=d>today,pre=d<start,g=any(d);
  const c=s>=5?'w':s>=3?'m':s>=1?'l':'';
  const dots=t?`<span class="dots">${t.map(x=>`<u class="${x?'k':''}"></u>`).join('')}</span>`:'<span></span>';
  h+=`<button data-k="${d}" class="${c}${d===start?' s':''}${g?' g':''}" ${!t&&!g?'disabled':''} aria-label="${lab(d)}${t?', '+s+' of 6':pre?', before start':fut?'':', not logged'}${g?', Garmin data':''}">${+d.slice(8)}${dots}</button>`;
@@ -284,49 +289,53 @@ for(let i=0;i<42;i++){
 $('cal').innerHTML=h;
 
 function showDay(d){
- const t=ticks(d),g=gx(d);if(!t&&!g)return;sel=d;
+ const t=ticks(d),g=gx(d)||(ride(d)?{}:null),r=ride(d);if(!t&&!g)return;sel=d;
  for(const b of document.querySelectorAll('.cal button'))b.classList.toggle('sel',b.dataset.k===d);
  const s=score(d),box=$('day');box.hidden=false;
- box.innerHTML='<h3></h3>'+(t?`<ul>${H.map((x,i)=>`<li class="${t[i]?'k':''}"><em>${t[i]?'\u2713':'\u2013'}</em><span></span></li>`).join('')}</ul>`:'<p class="nh"></p>')+(g?'<div class="gx"><h4>From Garmin</h4><p class="g1"></p><p class="g2"></p></div>':'');
+ box.innerHTML='<h3></h3>'+(t?`<ul>${H.map((x,i)=>`<li class="${t[i]?'k':''}"><em>${t[i]?'\u2713':'\u2013'}</em><span></span></li>`).join('')}</ul>`:'<p class="nh"></p>')+(g?'<div class="gx"><h4>From Garmin</h4><p class="g1"></p><p class="gr"></p><p class="g2"></p></div>':'');
  box.querySelector('h3').textContent=lab(d,{weekday:'long',day:'numeric',month:'long'})+(t?': '+s+' of 6'+(s>=5?', win day':''):'');
  if(t)box.querySelectorAll('li span').forEach((el,i)=>el.textContent=H[i][0]);
  else box.querySelector('.nh').textContent=d<start?'Before the habits start.':'Habits not logged for this day.';
  if(g){const st=steps(g);box.querySelector('.g1').textContent='Steps: '+(st===null?'n/a':st.toLocaleString('en-IN'));
+  if(r)box.querySelector('.gr').textContent='Cycling: '+rideTxt(r)+(r.count>1?', '+r.count+' rides':'');
   box.querySelector('.g2').textContent='Sleep, night of '+lab(d,{day:'numeric',month:'short'})+' to '+lab(add(d,1),{day:'numeric',month:'short'})+': bed '+(clock(g.bed)||'n/a')+', up '+(clock(g.up)||'n/a')+', slept '+hm(g.sleepMin);}
 }
 $('cal').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b&&!b.disabled)showDay(b.dataset.k)});
-const logged=[...Object.keys(days).filter(d=>d<=today&&ticks(d)),...Object.keys(G).filter(d=>d<=today&&gx(d))].sort();
+const logged=[...Object.keys(days).filter(d=>d<=today&&ticks(d)),...Object.keys({...G,...R}).filter(d=>d<=today&&any(d))].sort();
 if(logged.length)showDay(logged[logged.length-1]);
 
 // last 7 days from Garmin, newest first, ending at the newest Garmin day
-const gKeys=Object.keys(G).filter(d=>gx(d)&&/^\d{4}-\d{2}-\d{2}$/.test(d)).sort(),gEnd=gKeys[gKeys.length-1];
+const gKeys=Object.keys({...G,...R}).filter(d=>any(d)&&/^\d{4}-\d{2}-\d{2}$/.test(d)).sort(),gEnd=gKeys[gKeys.length-1];
 const gN=gEnd?Math.min(7,Math.round((ms(gEnd)-ms(gKeys[0]))/864e5)+1):0;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-$('wk7').innerHTML=gEnd?Array.from({length:gN},(_,i)=>add(gEnd,-i)).map(d=>{const g=gx(d);
- if(!g)return `<div class="r"><b>${esc(lab(d,{weekday:'short',day:'numeric'}))}</b><span class="none">No data</span><span></span></div>`;
+$('wk7').innerHTML=gEnd?Array.from({length:gN},(_,i)=>add(gEnd,-i)).map(d=>{const g=gx(d)||{},r=ride(d);
+ if(!any(d))return `<div class="r"><b>${esc(lab(d,{weekday:'short',day:'numeric'}))}</b><span class="none">No data</span><span></span></div>`;
  const st=steps(g),lb=lateBed(g.bed),lu=lateUp(g.up);
- return `<div class="r"><b>${esc(lab(d,{weekday:'short',day:'numeric'}))}</b><div class="st"><span>${st===null?'n/a':esc(st.toLocaleString('en-IN'))} steps</span><div class="sb"><i style="width:${st?Math.min(100,st/50).toFixed(0):0}%"></i></div></div><span>Slept ${esc(hm(g.sleepMin))}<br>bed <span class="${lb===null?'':lb?'late':'ok'}">${esc(clock(g.bed)||'n/a')}</span>, up <span class="${lu===null?'':lu?'late':'ok'}">${esc(clock(g.up)||'n/a')}</span></span></div>`}).join(''):'<p class="lede">No Garmin data yet.</p>';
+ return `<div class="r"><b>${esc(lab(d,{weekday:'short',day:'numeric'}))}</b><div class="st"><span>${st===null?'n/a':esc(st.toLocaleString('en-IN'))} steps</span><div class="sb"><i style="width:${st?Math.min(100,st/50).toFixed(0):0}%"></i></div>${r?`<span>Cycled ${esc(rideTxt(r))}</span>`:''}${moved(d)?'<span class="ok">Target met</span>':''}</div><span>Slept ${esc(hm(g.sleepMin))}<br>bed <span class="${lb===null?'':lb?'late':'ok'}">${esc(clock(g.bed)||'n/a')}</span>, up <span class="${lu===null?'':lu?'late':'ok'}">${esc(clock(g.up)||'n/a')}</span></span></div>`}).join(''):'<p class="lede">No Garmin data yet.</p>';
 
 // two-week patterns, from the Garmin days already on this page
-const last14=gEnd?Array.from({length:14},(_,i)=>add(gEnd,i-13)).filter(gx):[];
+const last14=gEnd?Array.from({length:14},(_,i)=>add(gEnd,i-13)).filter(any):[];
 if(last14.length>=3){
  const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
  const wrap18=t=>(+t.slice(0,2)*60+ +t.slice(3)-1080+1440)%1440; // minutes after 18:00, so 23:30 and 00:30 are an hour apart
- const st=last14.map(d=>steps(G[d])).filter(v=>v!==null),sl=last14.map(d=>G[d].sleepMin).filter(v=>typeof v==='number'&&v>0);
- const beds=last14.map(d=>clock(G[d].bed)).filter(Boolean).map(wrap18);
+ const st=last14.map(d=>steps(gx(d))).filter(v=>v!==null),sl=last14.map(d=>gx(d)?.sleepMin).filter(v=>typeof v==='number'&&v>0);
+ const rd=last14.map(ride).filter(Boolean),km=rd.reduce((a,r)=>a+(r.km||0),0),rn=rd.reduce((a,r)=>a+(r.count||1),0),rm=rd.reduce((a,r)=>a+r.min,0);
+ const beds=last14.map(d=>clock(gx(d)?.bed)).filter(Boolean).map(wrap18);
  const ic={steps:'<ellipse cx="8" cy="7" rx="3" ry="4.5"/><circle cx="8" cy="15.5" r="2"/><ellipse cx="16" cy="10" rx="3" ry="4.5"/><circle cx="16" cy="18.5" r="2"/>',
+  bike:'<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9.5 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM22.5 16a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM5.5 16 9 8h6.5l3 8M9 8l3.5 8H5.5M12.5 16l3-8-.8-3H17M7.5 6h3"/>',
   sleep:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
   clock:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.2 10.6-4.4 3.3-1.3-1.7 3.3-2.5V6h2.4z"/>'};
  const tile=(k,n,l,sub)=>`<div><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ic[k]}</svg><div class="num">${n}</div><span>${l}</span><span>${sub}</span></div>`;
  const sd=beds.length>=5?Math.sqrt(mean(beds.map(b=>(b-mean(beds))**2))):null;
  $('avg').innerHTML=
   tile('steps',st.length?Math.round(mean(st)).toLocaleString('en-IN'):'n/a','average steps',st.length?`5,000 reached on ${st.filter(v=>v>=5000).length} of ${st.length} days`:'')+
+  tile('bike',km?f1(km)+' km':rn?hm(rm):'0 km','cycled in total',rn?rn+(rn===1?' ride, ':' rides, ')+hm(rm):'no rides recorded')+
   tile('sleep',sl.length?hm(Math.round(mean(sl))):'n/a','average sleep',sl.length?`7 hours reached on ${sl.filter(v=>v>=420).length} of ${sl.length} nights`:'')+
   tile('clock',sd===null?'n/a':'\u00b1'+Math.round(sd)+' min','bedtime variation',sd===null?'needs five nights':sd<=30?'very steady':sd<=60?'fairly steady':'moves around a lot');
- $('patLede').textContent='From his Garmin watch, over the 14 days to '+lab(gEnd,{day:'numeric',month:'short'})+'.';
+ $('patLede').textContent='From his Garmin watch, over the 14 days to '+lab(gEnd,{day:'numeric',month:'short'})+'. Movement target met on '+last14.filter(moved).length+' of '+last14.length+' days, by 5,000 steps or a ride.';
  $('pat').hidden=false;
 
- const N=last14.map(d=>({d,bed:clock(G[d].bed),up:clock(G[d].up)})).filter(n=>n.bed&&n.up).map(n=>{const a=wrap18(n.bed);let b=wrap18(n.up);if(b<=a)b+=1440;return {...n,a,b}});
+ const N=last14.map(d=>({d,bed:clock(gx(d)?.bed),up:clock(gx(d)?.up)})).filter(n=>n.bed&&n.up).map(n=>{const a=wrap18(n.bed);let b=wrap18(n.up);if(b<=a)b+=1440;return {...n,a,b}});
  const tell=i=>{const n=N[i];if(!n)return;$('sread').textContent=lab(n.d)+' night: bed '+n.bed+', up '+n.up+', slept '+hm(G[n.d].sleepMin);
   for(const g of $('schart').querySelectorAll('g[data-i]'))g.classList.toggle('on',+g.dataset.i===i)};
  let picked=N.length-1;

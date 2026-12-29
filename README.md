@@ -23,8 +23,9 @@ Keeping five or six of them makes a **win day**. The one rule on top: never miss
 - The current streak, and win days this week and this month
 - Weight lost so far against the plan, with a weigh-in every Sunday
 - A six-week calendar; tap a day to see which habits were kept
-- Steps and sleep for the last seven days, from a Garmin watch
-- Two-week patterns: average steps and sleep, how steady bedtime is, and a chart
+- Steps, bike rides and sleep for the last seven days, from a Garmin watch, and
+  whether the movement target was met by walking 5,000 steps or by a ride
+- Two-week patterns: average steps and sleep, distance cycled, how steady bedtime is, and a chart
   of when each night's sleep started and ended
 
 ## How it works
@@ -60,6 +61,7 @@ listed below and drops everything else.
 | `weights` | Weigh-ins by date, in kg |
 | `days` | Habits by date, as six digits in the order above: `1` kept, `0` missed |
 | `garmin` | Steps, bedtime, wake time and minutes slept, by date |
+| `rides` | Bike rides by date: total `km` (`null` if not recorded), total `min` and `count` of rides |
 
 For example, `"2027-01-05": "111011"` under `days` means every habit except
 number 4 was kept.
