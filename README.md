@@ -1,4 +1,4 @@
-# Daily six
+# Om's Fitness Journey
 
 Six small habits, every day, through 2027. This is the public scoreboard for Om's
 attempt to go from 122 kg to 100 kg by the end of the year.
