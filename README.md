@@ -1,0 +1,75 @@
+# Daily six
+
+Six small habits, every day, through 2027. This is the public scoreboard for Om's
+attempt to go from 122 kg to 100 kg by the end of the year.
+
+**See the page: https://omnamasivayam.github.io/daily-six/**
+
+Day one is 1 January 2027. Until then the page shows a countdown.
+
+## The six
+
+1. **No junk or sweets.** One planned treat meal a week, before 7 PM, is fine.
+2. **Moved today.** 5,000 steps, the gym or cycling.
+3. **Dinner by 7 PM.**
+4. **Nothing after dinner.** Water is fine.
+5. **In bed by midnight.**
+6. **Up by 7:30 AM.**
+
+Keeping five or six of them makes a **win day**. The one rule on top: never miss twice.
+
+## What the page shows
+
+- The current streak, and win days this week and this month
+- Weight lost so far against the plan, with a weigh-in every Sunday
+- A six-week calendar; tap a day to see which habits were kept
+- Steps and sleep for the last seven days, from a Garmin watch
+
+## How it works
+
+The page is one HTML file with no framework and no build step. It reads its
+numbers from `data.json` in this repo.
+
+```
+Garmin watch, habit ticks, weigh-ins
+        ↓
+scheduled GitHub Actions job (in a separate private repo)
+        ↓
+data.json  →  index.html on GitHub Pages
+```
+
+The job is scheduled to run several times a day. It publishes only the fields
+listed below and drops everything else.
+
+| File | What it is |
+|---|---|
+| `index.html` | The whole page: layout, styles and script |
+| `data.json` | The numbers it shows |
+
+### `data.json`
+
+| Field | Meaning |
+|---|---|
+| `updated` | Date of the latest update |
+| `start` | First day of the challenge |
+| `startKg`, `goalKg` | Starting and target weight |
+| `lostKg` | Kg lost, used only when there are no weigh-ins |
+| `weights` | Weigh-ins by date, in kg |
+| `days` | Habits by date, as six digits in the order above: `1` kept, `0` missed |
+| `garmin` | Steps, bedtime, wake time and minutes slept, by date |
+
+For example, `"2027-01-05": "111011"` under `days` means every habit except
+number 4 was kept.
+
+## Run it locally
+
+The page has to be served, because browsers block it from reading `data.json`
+when it is opened straight from disk:
+
+```
+git clone https://github.com/omnamasivayam/daily-six.git
+cd daily-six
+python -m http.server 8000
+```
+
+Then open http://localhost:8000.
