@@ -32,7 +32,7 @@ Keeping five or six of them makes a **win day**. The one rule on top: never miss
 - Two-week patterns: average steps and sleep, distance cycled, how steady bedtime is, and a chart
   of when each night's sleep started and ended
 
-- Messages from visitors, once they are switched on
+- Messages from visitors, no sign-in needed
 - A notice when the numbers have stopped updating
 
 On a computer everything sits side by side. On a phone it is split into tabs.
