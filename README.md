@@ -24,6 +24,8 @@ Keeping five or six of them makes a **win day**. The one rule on top: never miss
 - Weight lost so far against the plan, with a weigh-in every Sunday
 - A six-week calendar; tap a day to see which habits were kept
 - Steps and sleep for the last seven days, from a Garmin watch
+- Two-week patterns: average steps and sleep, how steady bedtime is, and a chart
+  of when each night's sleep started and ended
 
 ## How it works
 
@@ -45,6 +47,7 @@ listed below and drops everything else.
 |---|---|
 | `index.html` | The whole page: layout, styles and script |
 | `data.json` | The numbers it shows |
+| `pattern.svg` | The fitness line art in the background |
 
 ### `data.json`
 

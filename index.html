@@ -18,6 +18,18 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+/* backdrop: soft colour glows, then a faint fitness line-art pattern tinted by theme */
+body::before,body::after{content:"";position:fixed;inset:0;pointer-events:none}
+body::before{z-index:-2;background:
+radial-gradient(700px 520px at 0% 35%,light-dark(rgba(255,207,51,.26),rgba(255,176,32,.13)),transparent 70%),
+radial-gradient(700px 560px at 100% 20%,light-dark(rgba(42,143,224,.16),rgba(60,140,210,.17)),transparent 70%),
+radial-gradient(760px 560px at 100% 100%,light-dark(rgba(255,90,31,.14),rgba(255,110,50,.14)),transparent 70%),
+radial-gradient(700px 520px at 0% 100%,light-dark(rgba(60,180,110,.16),rgba(40,160,100,.14)),transparent 70%)}
+body::after{z-index:-1}
+body::after,header::before{background:currentColor;-webkit-mask:url(pattern.svg) 0 0/320px repeat;mask:url(pattern.svg) 0 0/320px repeat;opacity:.045}
+header{position:relative}
+header::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.08}
+header .wrap{position:relative}
 h1,h2,.num{font-family:Fredoka,Nunito,sans-serif;font-weight:600}
 h1{font-size:clamp(32px,8vw,48px);line-height:1.05;margin:0}
 h2{font-size:22px;line-height:1.2;margin:0 0 4px}
@@ -26,6 +38,7 @@ p{margin:0}
 header{background:var(--sun);color:var(--sunink);padding:26px 0 30px}
 .sub{font-size:17px;margin-top:6px;opacity:.85}
 .hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;margin-top:22px}
+.hero[hidden]{display:none}
 .flame{width:132px;height:132px;border-radius:50%;background:var(--hot);color:var(--hotink);display:grid;place-items:center;text-align:center;box-shadow:0 8px 0 light-dark(#e6481a,#c24a1c)}
 .flame .num{font-size:56px;line-height:.95}
 .flame span{display:block;font:700 14px Nunito;opacity:.95}
@@ -40,7 +53,7 @@ main section:first-child{border-top:0}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--hot);border-radius:12px}
 .bar b{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--sky);border-radius:2px}
 .kg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
-.kg div{background:var(--card);border-radius:16px;padding:12px}
+.kg>div{background:var(--card);border-radius:16px;padding:12px}
 .kg .num{font-size:28px;line-height:1.1}
 .kg span{font-size:13px;color:var(--mute);font-weight:600}
 .key{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-top:10px}
@@ -82,6 +95,16 @@ main section:first-child{border-top:0}
 .wk7 .late{color:var(--hot);font-weight:700}
 .wk7 .none{color:var(--mute)}
 @media(max-width:420px){.wk7 .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.wk7 .r b{grid-column:1/-1}}
+.avg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.avg>div{background:var(--card);border-radius:16px;padding:12px}
+.avg svg{width:26px;height:26px;display:block;margin-bottom:6px;color:var(--sky)}
+.avg .num{font-size:26px;line-height:1.1}
+.avg span{display:block;font-size:13px;color:var(--mute);font-weight:600}
+#schart{width:100%;height:240px;display:block}
+#schart g[data-i]{cursor:pointer}
+#schart g[data-i].on rect.b{stroke:var(--ink);stroke-width:2}
+.read{font-size:14px;font-weight:700;min-height:1.6em;margin-top:6px}
+@media(max-width:520px){.avg{grid-template-columns:1fr}}
 .wh{font:600 18px Fredoka,sans-serif;margin:26px 0 8px}
 #wchart{width:100%;height:240px;display:block}
 .wl{list-style:none;margin:12px 0 0;padding:0}
@@ -139,6 +162,17 @@ footer{color:var(--mute);font-size:13px;padding:26px 0 40px}
   <h2>Last 7 days from Garmin</h2>
   <p class="lede">Straight from his Garmin watch: steps that day, and sleep that night. The step bar fills at 5,000.</p>
   <div class="wk7" id="wk7"></div>
+ </section>
+
+ <section>
+  <h2>Two-week patterns</h2>
+  <p class="lede" id="patLede">Averages and sleep times appear after three days of Garmin data.</p>
+  <div id="pat" hidden>
+   <div class="avg" id="avg"></div>
+   <h3 class="wh">When he slept</h3>
+   <svg id="schart" role="group" aria-label="Bedtime to wake time for each night"></svg>
+   <p class="read" id="sread" aria-live="polite"></p>
+  </div>
  </section>
 
  <section>
@@ -272,6 +306,51 @@ $('wk7').innerHTML=gEnd?Array.from({length:gN},(_,i)=>add(gEnd,-i)).map(d=>{cons
  if(!g)return `<div class="r"><b>${esc(lab(d,{weekday:'short',day:'numeric'}))}</b><span class="none">No data</span><span></span></div>`;
  const st=steps(g),lb=lateBed(g.bed),lu=lateUp(g.up);
  return `<div class="r"><b>${esc(lab(d,{weekday:'short',day:'numeric'}))}</b><div class="st"><span>${st===null?'n/a':esc(st.toLocaleString('en-IN'))} steps</span><div class="sb"><i style="width:${st?Math.min(100,st/50).toFixed(0):0}%"></i></div></div><span>Slept ${esc(hm(g.sleepMin))}<br>bed <span class="${lb===null?'':lb?'late':'ok'}">${esc(clock(g.bed)||'n/a')}</span>, up <span class="${lu===null?'':lu?'late':'ok'}">${esc(clock(g.up)||'n/a')}</span></span></div>`}).join(''):'<p class="lede">No Garmin data yet.</p>';
+
+// two-week patterns, from the Garmin days already on this page
+const last14=gEnd?Array.from({length:14},(_,i)=>add(gEnd,i-13)).filter(gx):[];
+if(last14.length>=3){
+ const mean=a=>a.reduce((x,y)=>x+y,0)/a.length;
+ const wrap18=t=>(+t.slice(0,2)*60+ +t.slice(3)-1080+1440)%1440; // minutes after 18:00, so 23:30 and 00:30 are an hour apart
+ const st=last14.map(d=>steps(G[d])).filter(v=>v!==null),sl=last14.map(d=>G[d].sleepMin).filter(v=>typeof v==='number'&&v>0);
+ const beds=last14.map(d=>clock(G[d].bed)).filter(Boolean).map(wrap18);
+ const ic={steps:'<ellipse cx="8" cy="7" rx="3" ry="4.5"/><circle cx="8" cy="15.5" r="2"/><ellipse cx="16" cy="10" rx="3" ry="4.5"/><circle cx="16" cy="18.5" r="2"/>',
+  sleep:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  clock:'<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1.2 10.6-4.4 3.3-1.3-1.7 3.3-2.5V6h2.4z"/>'};
+ const tile=(k,n,l,sub)=>`<div><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ic[k]}</svg><div class="num">${n}</div><span>${l}</span><span>${sub}</span></div>`;
+ const sd=beds.length>=5?Math.sqrt(mean(beds.map(b=>(b-mean(beds))**2))):null;
+ $('avg').innerHTML=
+  tile('steps',st.length?Math.round(mean(st)).toLocaleString('en-IN'):'n/a','average steps',st.length?`5,000 reached on ${st.filter(v=>v>=5000).length} of ${st.length} days`:'')+
+  tile('sleep',sl.length?hm(Math.round(mean(sl))):'n/a','average sleep',sl.length?`7 hours reached on ${sl.filter(v=>v>=420).length} of ${sl.length} nights`:'')+
+  tile('clock',sd===null?'n/a':'\u00b1'+Math.round(sd)+' min','bedtime variation',sd===null?'needs five nights':sd<=30?'very steady':sd<=60?'fairly steady':'moves around a lot');
+ $('patLede').textContent='From his Garmin watch, over the 14 days to '+lab(gEnd,{day:'numeric',month:'short'})+'.';
+ $('pat').hidden=false;
+
+ const N=last14.map(d=>({d,bed:clock(G[d].bed),up:clock(G[d].up)})).filter(n=>n.bed&&n.up).map(n=>{const a=wrap18(n.bed);let b=wrap18(n.up);if(b<=a)b+=1440;return {...n,a,b}});
+ const tell=i=>{const n=N[i];if(!n)return;$('sread').textContent=lab(n.d)+' night: bed '+n.bed+', up '+n.up+', slept '+hm(G[n.d].sleepMin);
+  for(const g of $('schart').querySelectorAll('g[data-i]'))g.classList.toggle('on',+g.dataset.i===i)};
+ let picked=N.length-1;
+ const drawS=()=>{
+  const svg=$('schart'),W=svg.clientWidth||320,Hh=240,pl=48,pr=8,pt=12,pb=28;
+  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
+  if(!N.length){svg.innerHTML=`<text x="${W/2}" y="${Hh/2}" font-size="14" text-anchor="middle" fill="var(--mute)">No sleep times recorded yet.</text>`;return}
+  const y0=Math.floor(Math.min(330,...N.map(n=>n.a))/120)*120,y1=Math.ceil(Math.max(840,...N.map(n=>n.b))/120)*120;
+  const Y=v=>pt+(v-y0)/(y1-y0)*(Hh-pt-pb),cw=(W-pl-pr)/N.length,bw=Math.min(22,cw*.6);
+  const cl=v=>String(Math.floor((v+1080)/60)%24).padStart(2,'0')+':'+String(v%60).padStart(2,'0');
+  let g='';
+  for(let v=y0;v<=y1;v+=120)if(v!==360)g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-8}" y="${Y(v)+4}" font-size="12" text-anchor="end" fill="var(--mute)">${cl(v)}</text>`;
+  const every=Math.ceil(N.length/Math.max(1,Math.floor((W-pl-pr)/52)));
+  N.forEach((n,i)=>{const x=pl+cw*(i+.5);
+   g+=`<g data-i="${i}" tabindex="0" role="img" aria-label="${lab(n.d)}: bed ${n.bed}, up ${n.up}"><rect x="${x-cw/2}" y="${pt}" width="${cw}" height="${Hh-pt-pb}" fill="transparent"/><rect class="b" x="${x-bw/2}" y="${Y(n.a)}" width="${bw}" height="${Y(n.b)-Y(n.a)}" rx="4" fill="var(--sky)"/></g>`;
+   if((N.length-1-i)%every===0)g+=`<text x="${x}" y="${Hh-8}" font-size="12" text-anchor="middle" fill="var(--mute)">${lab(n.d,{day:'numeric',month:'short'})}</text>`});
+  // the two habit targets: in bed by midnight, up by 07:30
+  for(const [v,t] of [[360,'00:00'],[810,'07:30']])g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="5 4" pointer-events="none"/>`+(v===360?`<text x="${pl-8}" y="${Y(v)+4}" font-size="12" font-weight="700" text-anchor="end" fill="var(--ink)">${t}</text>`:'');
+  svg.innerHTML=g;tell(picked);
+ };
+ for(const ev of ['pointerover','click','focusin'])$('schart').addEventListener(ev,e=>{const g=e.target.closest('g[data-i]');if(g){picked=+g.dataset.i;tell(picked)}});
+ new ResizeObserver(drawS).observe($('schart'));drawS();
+ $('schart').insertAdjacentHTML('afterend','<div class="key"><span><i style="background:var(--sky)"></i>Asleep</span><span>Dashed lines: in bed by midnight, up by 7:30 AM</span></div>');
+}
 
 $('six').innerHTML=H.map(x=>`<li>${x[0]}${x[1]?`<small>${x[1]}</small>`:''}</li>`).join('');
 $('foot').textContent='Read-only. Last updated '+lab(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'. Updated every morning.';
