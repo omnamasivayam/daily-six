@@ -2,9 +2,11 @@
  "updated": "2026-12-29",
  "start": "2027-01-01",
  "goalKg": 100,
- "startKg": 122,
- "lostKg": null,
- "weights": {},
+ "startKg": 120.9,
+ "lostKg": 0,
+ "weights": {
+  "2026-12-30": 120.9
+ },
  "days": {},
  "garmin": {
   "2026-12-28": {
