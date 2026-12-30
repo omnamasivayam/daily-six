@@ -164,6 +164,7 @@ summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
 .nl p{font-size:15px;white-space:pre-line}
 .more{margin-top:10px;background:var(--line);color:var(--ink);font-size:14px;padding:9px 14px}
 footer{color:var(--mute);font-size:13px;padding:16px 0 26px}
+footer p{margin:0 0 6px}footer ul{margin:6px 0;padding-left:18px;max-width:75ch}footer li{margin:3px 0}
 </style>
 </head>
 <body data-tab="habits">
@@ -256,7 +257,15 @@ footer{color:var(--mute);font-size:13px;padding:16px 0 26px}
   <div><ul class="nl" id="nl"></ul>
   <button class="more" id="nm" type="button" hidden>Show older messages</button></div></div>
  </section>
- <footer id="foot">Loading the latest numbers…</footer>
+ <footer><p id="foot">Loading the latest numbers…</p>
+  <details open><summary>When this page updates (India time)</summary>
+   <ul>
+    <li><b>Steps, rides and sleep:</b> once a day, for the day before. Garmin is read at about 9:37 AM and the numbers are due here by about 10:20 AM. If that run is late, they arrive with the next update.</li>
+    <li><b>Habits and weight:</b> three times a day, at about 10:20 AM, 3:20 PM and 12:05 AM.</li>
+    <li>These are the planned times. The free service behind them can start several hours late.</li>
+   </ul>
+  </details>
+ </footer>
 </main>
 <nav aria-label="Sections">
  <button data-go="habits" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>Habits</button>
@@ -516,7 +525,8 @@ if(done.length)$('sixL').textContent='How often each was kept over '+(done.lengt
  $('ms').innerHTML=T.map(([t,v,L,f])=>{const nx=L.find(x=>v<x);
   return `<div><span>${t}: ${f(v)}</span><small>${nx?'next: '+f(nx):'all done'}</small><div class="pb"><i style="width:${nx?Math.floor(v/nx*100):100}%"></i></div><p>${L.map(x=>`<b class="${v>=x?'k':''}">${v>=x?'\u2713 ':''}${f(x)}</b>`).join('')}</p></div>`}).join('');
 }
-$('foot').textContent='Read-only. Last updated '+lab(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+const gLast=Object.keys(D.garmin||{}).sort().pop();
+$('foot').textContent='Read-only. Last updated '+lab(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.'+(gLast?' Latest Garmin day: '+lab(gLast,{weekday:'long',day:'numeric',month:'long'})+'.':'');
 };
 fetch('data.json?v='+Date.now(),{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(show).catch(()=>{document.getElementById('foot').textContent='The latest numbers could not load. Try again in a minute.'});
 
