@@ -260,7 +260,7 @@ footer p{margin:0 0 6px}footer ul{margin:6px 0;padding-left:18px;max-width:75ch}
  <footer><p id="foot">Loading the latest numbers…</p>
   <details open><summary>When this page updates (India time)</summary>
    <ul>
-    <li><b>Steps, rides and sleep:</b> once a day, for the day before. Garmin is read at about 9:37 AM and the numbers are due here by about 10:20 AM. If that run is late, they arrive with the next update.</li>
+    <li><b>Steps, rides and sleep:</b> every morning, for the day before. Tried at about 9:07, 9:37 and 10:37 AM and 12:07 PM until the numbers are in.</li>
     <li><b>Habits and weight:</b> three times a day, at about 10:20 AM, 3:20 PM and 12:05 AM.</li>
     <li>These are the planned times. The free service behind them can start several hours late.</li>
    </ul>
@@ -307,6 +307,7 @@ const ride=k=>{const r=R[k];return r&&typeof r.min==='number'&&r.min>0?r:null};
 const rideTxt=r=>(typeof r.km==='number'?r.km.toFixed(1)+' km, ':'')+(r.min<60?r.min+' min':hm(r.min));
 const moved=k=>steps(gx(k))>=5000||!!ride(k);
 const any=k=>gx(k)||ride(k);
+const seen=Object.keys({...G,...R}).filter(d=>d<=realToday&&any(d)).reduce((a,d)=>d>a?d:a,today); // Garmin can be newer than the habits
 let sel=null;
 
 // streak: one short or unlogged day is forgiven, two in a row end it
@@ -427,11 +428,11 @@ $('wlist').innerHTML=wl.slice().reverse().map((w,i,a)=>{const p=a[i+1],dl=p?w.kg
  return `<li><span>${lab(w.d,{weekday:'short',day:'numeric',month:'short',year:'numeric'})}</span><strong>${w.kg.toFixed(1)} kg</strong><em class="${dl===null?'':dl<=0?'ok':'late'}">${dl===null?'start':(dl<=0?'\u2212':'+')+Math.abs(dl).toFixed(1)}</em></li>`}).join('');
 
 // calendar: five weeks ending with the current week (or from the start week before Jan 1)
-const last=today<start?add(start,6-dow(start)+28):add(today,6-dow(today));
+const last=today<start?add(start,6-dow(start)+28):add(seen,6-dow(seen));
 const first=add(last,-34);
 let h=['M','T','W','T','F','S','S'].map(x=>`<div class="wd">${x}</div>`).join('');
 for(let i=0;i<35;i++){
- const d=add(first,i),t=ticks(d),s=score(d),fut=d>today,pre=d<start,g=any(d);
+ const d=add(first,i),t=ticks(d),s=score(d),fut=d>seen,pre=d<start,g=any(d);
  const c=s>=5?'w':s>=3?'m':s>=1?'l':'';
  const dots=t?`<span class="dots">${t.map(x=>`<u class="${x?'k':''}"></u>`).join('')}</span>`:'<span></span>';
  h+=`<button data-k="${d}" class="${c}${d===start?' s':''}${g?' g':''}" ${!t&&!g?'disabled':''} aria-label="${lab(d)}${t?', '+s+' of 6':pre?', before start':fut?'':', not logged'}${g?', Garmin data':''}">${+d.slice(8)}${dots}</button>`;
@@ -451,7 +452,7 @@ function showDay(d){
   box.querySelector('.g2').textContent='That night: bed '+(clock(g.bed)||'n/a')+', up '+(clock(g.up)||'n/a')+', slept '+hm(g.sleepMin);}
 }
 $('cal').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b&&!b.disabled)showDay(b.dataset.k)});
-const logged=[...Object.keys(days).filter(d=>d<=today&&ticks(d)),...Object.keys({...G,...R}).filter(d=>d<=today&&any(d))].sort();
+const logged=[...Object.keys(days).filter(d=>d<=today&&ticks(d)),...Object.keys({...G,...R}).filter(d=>d<=seen&&any(d))].sort();
 if(logged.length)showDay(logged[logged.length-1]);
 
 // last 7 days from Garmin, newest first, ending at the newest Garmin day
